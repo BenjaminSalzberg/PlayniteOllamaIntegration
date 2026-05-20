@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net462</TargetFramework>
+    <AssemblyName>OllamaIntegration</AssemblyName>
+    <RootNamespace>OllamaIntegration</RootNamespace>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+	<LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+  <!-- Playnite SDK — grab from NuGet or point at your local install -->
+  <ItemGroup>
+    <PackageReference Include="PlayniteSDK" Version="6.11.0" />
+    <PackageReference Include="System.Net.Http" Version="4.3.4" />
+    <PackageReference Include="System.Text.Json" Version="10.0.8" />
+  </ItemGroup>
+
+  <!-- Copy the built DLL + manifest to Playnite's extensions folder -->
+  <Target Name="DeployToPlaynite" AfterTargets="Build">
+    <PropertyGroup>
+      <PluginDir>$(APPDATA)\Playnite\Extensions\OllamaIntegration</PluginDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(PluginDir)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(PluginDir)" />
+    <Copy SourceFiles="$(SolutionDir)extension.yaml" DestinationFolder="$(PluginDir)" />
+  </Target>
+
+</Project>

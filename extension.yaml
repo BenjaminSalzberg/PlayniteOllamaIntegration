@@ -1,0 +1,9 @@
+Id: OllamaIntegration_Generic_Plugin
+Name: Ollama Integration
+Author: You
+Version: 1.0.0
+Module: OllamaIntegration.dll
+Type: GenericPlugin
+Links:
+  - Name: GitHub
+    Url: https://github.com/you/playnite-ollama
