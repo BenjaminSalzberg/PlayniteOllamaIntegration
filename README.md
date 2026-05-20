@@ -1,0 +1,2 @@
+# PlayniteOllamaIntegration
+Playnite Ollama Integration
