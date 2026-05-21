@@ -11,8 +11,8 @@ namespace OllamaIntegration
 {
     public class ChatBubble
     {
-        public string Role { get; set; }  // "User" | "Ollama"
-        public string Text { get; set; }
+        public string? Role { get; set; }
+        public string? Text { get; set; }
         public HorizontalAlignment Align =>
             Role == "User" ? HorizontalAlignment.Right : HorizontalAlignment.Left;
     }
@@ -21,10 +21,10 @@ namespace OllamaIntegration
     {
         private readonly OllamaClient _client;
         private readonly OllamaSettings _settings;
-        private readonly Game _game;
-        private readonly Skill _skill;
+        private readonly Game? _game;
+        private readonly Skill? _skill;
         private readonly List<ChatMessage> _history = new List<ChatMessage>();
-        private CancellationTokenSource _cts;
+        private CancellationTokenSource? _cts;
 
         public ObservableCollection<ChatBubble> Bubbles { get; } =
             new ObservableCollection<ChatBubble>();
@@ -32,8 +32,8 @@ namespace OllamaIntegration
         public OllamaChatWindow(
             OllamaClient client,
             OllamaSettings settings,
-            Game game,
-            Skill skill = null)
+            Game? game,
+            Skill? skill = null)
         {
             _client = client;
             _settings = settings;
@@ -48,9 +48,19 @@ namespace OllamaIntegration
                 : $"Ollama – {game?.Name ?? "General Chat"}";
 
             // Resolve system prompt: skill override → global fallback + game context
-            var sysPrompt = !string.IsNullOrWhiteSpace(skill?.SystemPromptOverride)
-                ? skill.SystemPromptOverride
-                : _settings.SystemPrompt;
+            string sysPrompt;
+            if (skill == null)
+            {
+                sysPrompt = _settings.SystemPrompt;
+            }
+            else if (!string.IsNullOrWhiteSpace(skill.SystemPromptOverride))
+            {
+                sysPrompt = skill.SystemPromptOverride;
+            }
+            else
+            {
+                sysPrompt = _settings.SystemPrompt;
+            }
 
             _history.Add(new ChatMessage("system",
                 OllamaIntegrationPlugin.BuildSystemContext(sysPrompt, game)));

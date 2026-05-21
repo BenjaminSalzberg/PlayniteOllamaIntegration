@@ -7,6 +7,8 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
 	<LangVersion>latest</LangVersion>
+	<NuGetAuditMode>all</NuGetAuditMode>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
   <!-- Playnite SDK — grab from NuGet or point at your local install -->

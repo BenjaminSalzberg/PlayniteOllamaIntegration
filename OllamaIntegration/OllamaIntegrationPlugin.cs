@@ -13,8 +13,8 @@ namespace OllamaIntegration
     {
         private static readonly ILogger Logger = LogManager.GetLogger();
 
-        private OllamaSettingsViewModel _settingsVm;
-        private OllamaClient _client;
+        private OllamaSettingsViewModel? _settingsVm;
+        private OllamaClient? _client;
 
         public override Guid Id { get; } =
             Guid.Parse("a1b2c3d4-e5f6-7890-abcd-ef1234567890");
@@ -30,12 +30,16 @@ namespace OllamaIntegration
         }
 
         private void RefreshClient() =>
-            _client = new OllamaClient(_settingsVm.Settings.OllamaUrl);
+            _client = new OllamaClient(_settingsVm?.Settings?.OllamaUrl ?? string.Empty);
 
         // ── Game context-menu: one item per skill ─────────────────────────────
         public override IEnumerable<GameMenuItem> GetGameMenuItems(
             GetGameMenuItemsArgs args)
         {
+            if (_settingsVm == null)
+            {
+                yield break;
+            }
             var game = args.Games[0];
             foreach (var skill in _settingsVm.Settings.Skills)
             {
@@ -73,8 +77,12 @@ namespace OllamaIntegration
         }
 
         // ── Open chat window ──────────────────────────────────────────────────
-        private void OpenChatWindow(Game game, Skill skill)
+        private void OpenChatWindow(Game? game, Skill? skill)
         {
+            if (_client == null || _settingsVm == null)
+            {
+                return;
+            }
             var win = new OllamaChatWindow(_client, _settingsVm.Settings, game, skill)
             {
                 Owner = Application.Current.MainWindow
@@ -85,9 +93,23 @@ namespace OllamaIntegration
         // ── Run a OneShot skill ───────────────────────────────────────────────
         private async System.Threading.Tasks.Task RunOneShotAsync(Game game, Skill skill)
         {
-            var sysPrompt = string.IsNullOrWhiteSpace(skill.SystemPromptOverride)
-                ? _settingsVm.Settings.SystemPrompt
-                : skill.SystemPromptOverride;
+            string sysPrompt;
+            if (_settingsVm == null)
+            {
+                return;
+            }
+            else if (skill == null)
+            {
+                sysPrompt = _settingsVm.Settings.SystemPrompt;
+            }
+            else if (!string.IsNullOrWhiteSpace(skill.SystemPromptOverride))
+            {
+                sysPrompt = skill.SystemPromptOverride;
+            }
+            else
+            {
+                sysPrompt = _settingsVm.Settings.SystemPrompt;
+            }
 
             var userMsg = ApplyTemplate(skill.PromptTemplate, game);
 
@@ -118,7 +140,7 @@ namespace OllamaIntegration
             }
         }
 
-        private void ApplyOneShotOutput(Skill skill, Game game, string result)
+        private void ApplyOneShotOutput(Skill skill, Game? game, string result)
         {
             switch (skill.Output)
             {
