@@ -9,6 +9,7 @@
 		<LangVersion>latest</LangVersion>
 		<NuGetAuditMode>all</NuGetAuditMode>
 		<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+		<Version>1.0.0</Version>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -24,19 +25,68 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<PackageReference Include="ILRepack" Version="2.0.33" />
 		<PackageReference Include="PlayniteSDK" Version="6.11.0" />
 		<PackageReference Include="System.Net.Http" Version="4.3.4" />
 		<PackageReference Include="System.Text.Json" Version="10.0.8" />
 	</ItemGroup>
 
-	<Target Name="DeployToPlaynite" AfterTargets="Build">
+	<!-- ── Debug: deploy loose files directly to Playnite ────────────────────── -->
+	<Target Name="DeployToPlaynite" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
 		<PropertyGroup>
-			<PluginDir>$(APPDATA)\Playnite\Extensions\OllamaIntegration</PluginDir>
+			<PluginDir>$(APPDATA)\Playnite\Extensions\OllamaIntegration_Generic_Plugin</PluginDir>
 		</PropertyGroup>
 		<MakeDir Directories="$(PluginDir)" />
-		<Copy SourceFiles="$(TargetPath)" DestinationFolder="$(PluginDir)" />
+		<Copy SourceFiles="$(TargetPath)"              DestinationFolder="$(PluginDir)" />
 		<Copy SourceFiles="@(ReferenceCopyLocalPaths)" DestinationFolder="$(PluginDir)" />
 		<Copy SourceFiles="$(SolutionDir)extension.yaml" DestinationFolder="$(PluginDir)" />
+	</Target>
+
+	<!-- ── Release: ILRepack → merged DLL, then zip as .pext ────────────────── -->
+	<Target Name="PackRelease" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+		<PropertyGroup>
+			<MergedDll>$(TargetDir)OllamaIntegration.merged.dll</MergedDll>
+			<PackageDir>$(TargetDir)package\</PackageDir>
+			<PextPath>$(TargetDir)OllamaIntegration-$(Version).pext</PextPath>
+			<RspFile>$(TargetDir)ilrepack.rsp</RspFile>
+		</PropertyGroup>
+
+		<!-- Find ILRepack.exe from the NuGet cache -->
+		<ItemGroup>
+			<ILRepackExe Include="$(NuGetPackageRoot)ilrepack\**\ILRepack.exe" />
+		</ItemGroup>
+
+		<!-- Write a response file — one argument per line, no quoting issues -->
+		<WriteLinesToFile File="$(RspFile)" Overwrite="true" Lines="
+      /out:$(MergedDll)
+      /internalize
+      /allowdup
+      /allowduplicateresources
+      /target:library
+      /lib:$(TargetDir)
+      $(TargetDir)OllamaIntegration.dll
+      $(TargetDir)System.Text.Json.dll
+      $(TargetDir)System.Text.Encodings.Web.dll
+      $(TargetDir)System.Net.Http.dll
+      $(TargetDir)System.Memory.dll
+      $(TargetDir)System.Buffers.dll
+      $(TargetDir)System.Numerics.Vectors.dll
+      $(TargetDir)System.Runtime.CompilerServices.Unsafe.dll" />
+
+		<!-- Run ILRepack via the response file -->
+		<Exec Command="&quot;@(ILRepackExe->'%(FullPath)', '')&quot; @&quot;$(RspFile)&quot;" />
+
+		<!-- Stage the package folder -->
+		<MakeDir Directories="$(PackageDir)" />
+		<Copy SourceFiles="$(MergedDll)"                 DestinationFiles="$(PackageDir)OllamaIntegration.dll" />
+		<Copy SourceFiles="$(SolutionDir)extension.yaml" DestinationFolder="$(PackageDir)" />
+
+		<!-- Zip into .pext -->
+		<ZipDirectory SourceDirectory="$(PackageDir)"
+					  DestinationFile="$(PextPath)"
+					  Overwrite="true" />
+
+		<Message Text="==> Release package: $(PextPath)" Importance="high" />
 	</Target>
 
 </Project>
