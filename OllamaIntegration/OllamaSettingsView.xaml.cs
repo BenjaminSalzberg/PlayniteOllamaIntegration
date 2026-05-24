@@ -1,8 +1,19 @@
+using System;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 
 namespace OllamaIntegration
 {
+    public class NullToBoolConverter : IValueConverter
+    {
+        public object Convert(object value, Type t, object p, CultureInfo c) =>
+            value != null;
+
+        public object ConvertBack(object value, Type t, object p, CultureInfo c) =>
+            throw new NotImplementedException();
+    }
     public partial class OllamaSettingsView : UserControl
     {
         // 'as' casts always return nullable — reflected in the return type.

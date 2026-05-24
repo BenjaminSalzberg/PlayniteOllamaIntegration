@@ -13,8 +13,6 @@ namespace OllamaIntegration
     {
         private static readonly ILogger Logger = LogManager.GetLogger();
 
-        // Both are assigned immediately in the constructor — null! avoids
-        // cascading nullable warnings without hiding real null-safety issues.
         private readonly OllamaSettingsViewModel _settingsVm;
         private OllamaClient _client;
 
@@ -70,6 +68,17 @@ namespace OllamaIntegration
                 {
                     RefreshClient();
                     OpenChatWindow(null, null);
+                }
+            };
+
+            yield return new MainMenuItem
+            {
+                Description = "Help",
+                MenuSection = "@Ollama",
+                Action = _ =>
+                {
+                    var win = new HelpWindow { Owner = Application.Current.MainWindow };
+                    win.Show();
                 }
             };
         }
@@ -160,15 +169,8 @@ namespace OllamaIntegration
         // ── Template substitution ─────────────────────────────────────────────
         public static string ApplyTemplate(string? template, Game? game)
         {
-            if (string.IsNullOrEmpty(template))
-            { 
-                return string.Empty;
-            }
-            
-            if (game == null)
-            { 
-                return template!;
-            }
+            if (string.IsNullOrEmpty(template)) return "";
+            if (game == null) return template!;
 
             return template!
                 .Replace("{game.Name}", game.Name ?? "")

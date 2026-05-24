@@ -1,0 +1,198 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+		<xsd:import namespace="http://www.w3.org/2001/XMLSchema" />
+		<xsd:element name="root" msdata:IsDataSet="true">
+			<xsd:complexType>
+				<xsd:choice maxOccurs="unbounded">
+					<xsd:element name="metadata">
+						<xsd:complexType>
+							<xsd:sequence>
+								<xsd:element name="value" type="xsd:string" minOccurs="0" />
+							</xsd:sequence>
+							<xsd:attribute name="name" use="required" type="xsd:string" />
+							<xsd:attribute name="type" type="xsd:string" />
+							<xsd:attribute name="mimetype" type="xsd:string" />
+							<xsd:attribute ref="xml:space" />
+						</xsd:complexType>
+					</xsd:element>
+					<xsd:element name="assembly">
+						<xsd:complexType>
+							<xsd:attribute name="alias" type="xsd:string" />
+							<xsd:attribute name="name" type="xsd:string" />
+						</xsd:complexType>
+					</xsd:element>
+					<xsd:element name="data">
+						<xsd:complexType>
+							<xsd:sequence>
+								<xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+								<xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+							</xsd:sequence>
+							<xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+							<xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+							<xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+							<xsd:attribute ref="xml:space" />
+						</xsd:complexType>
+					</xsd:element>
+					<xsd:element name="resheader">
+						<xsd:complexType>
+							<xsd:sequence>
+								<xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+							</xsd:sequence>
+							<xsd:attribute name="name" type="xsd:string" use="required" />
+						</xsd:complexType>
+					</xsd:element>
+				</xsd:choice>
+			</xsd:complexType>
+		</xsd:element>
+	</xsd:schema>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="HelpHtml" xml:space="preserve">
+    <value>&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+&lt;meta charset="UTF-8" /&gt;
+&lt;meta http-equiv="X-UA-Compatible" content="IE=edge" /&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #1b1b1b;
+    color: #d4d4d4;
+    font-family: "Segoe UI", sans-serif;
+    font-size: 13px;
+    line-height: 1.6;
+    padding: 24px 28px 40px;
+  }
+  h1 { font-size: 22px; font-weight: 700; margin-bottom: 6px; color: #ffffff; }
+  h2 { font-size: 15px; font-weight: 700; margin: 24px 0 6px; color: #e0e0e0;
+       border-bottom: 1px solid #333; padding-bottom: 4px; }
+  p  { margin: 4px 0 8px; }
+  ul { margin: 4px 0 8px 20px; }
+  ul li { margin-bottom: 2px; }
+  code {
+    display: block;
+    background: #141414;
+    color: #9cdcfe;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12px;
+    padding: 8px 12px;
+    margin: 6px 0 10px;
+    border-left: 3px solid #1a73e8;
+    white-space: pre-wrap;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 12.5px; }
+  thead tr { background: #272727; }
+  thead th { text-align: left; padding: 6px 10px; color: #e0e0e0; font-weight: 600; border-bottom: 1px solid #3a3a3a; }
+  tbody tr:nth-child(even) { background: #222222; }
+  tbody tr:nth-child(odd)  { background: #1e1e1e; }
+  tbody td { padding: 5px 10px; border-bottom: 1px solid #2c2c2c; }
+  .badge { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 3px; color: #fff; }
+  .badge-chat    { background: #1a73e8; }
+  .badge-oneshot { background: #6a3fb5; }
+  .badge-builtin { background: #b54040; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+
+&lt;h1&gt;Ollama Integration&lt;/h1&gt;
+&lt;p&gt;Connects your Playnite library to a local &lt;strong&gt;Ollama&lt;/strong&gt; instance — on your PC, a NAS,
+or any machine on your network — giving you AI-powered game information and chat without leaving Playnite.&lt;/p&gt;
+
+&lt;h2&gt;Skills&lt;/h2&gt;
+&lt;p&gt;Skills are the core concept of this plugin. Each skill appears as a right-click menu item on any game
+and sends a prompt to your Ollama instance in one of two modes:&lt;/p&gt;
+&lt;table&gt;
+  &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Mode&lt;/th&gt;&lt;th&gt;Behaviour&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;&lt;td&gt;&lt;span class="badge badge-chat"&gt;Chat&lt;/span&gt;&lt;/td&gt;
+        &lt;td&gt;Opens a chat window, optionally with a pre-filled opening message. You can continue the conversation freely.&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;&lt;span class="badge badge-oneshot"&gt;OneShot&lt;/span&gt;&lt;/td&gt;
+        &lt;td&gt;Silently sends a single prompt and writes the result to a chosen output target.&lt;/td&gt;&lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;OneShot output targets:&lt;/p&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Dialog&lt;/strong&gt; — shows the result in a pop-up message box&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Description&lt;/strong&gt; — overwrites the game's Description field in Playnite&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Notes&lt;/strong&gt; — overwrites the game's Notes field in Playnite&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Clipboard&lt;/strong&gt; — copies the result to your clipboard&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Built-in skills &lt;span class="badge badge-builtin"&gt;built-in&lt;/span&gt; ship with the plugin and cannot be deleted (but can be edited).&lt;/p&gt;
+
+&lt;h2&gt;Accessing Skills&lt;/h2&gt;
+&lt;p&gt;Right-click any game in your library:&lt;/p&gt;
+&lt;code&gt;Right-click game → Ollama → &amp;lt;Skill Name&amp;gt;&lt;/code&gt;
+&lt;p&gt;For a general chat session with no game context:&lt;/p&gt;
+&lt;code&gt;Main Menu → Extensions → Ollama → Open Ollama Chat (no game context)&lt;/code&gt;
+
+&lt;h2&gt;Prompt Templates&lt;/h2&gt;
+&lt;p&gt;Use these placeholders in a skill's &lt;strong&gt;Prompt Template&lt;/strong&gt; field:&lt;/p&gt;
+&lt;table&gt;
+  &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Placeholder&lt;/th&gt;&lt;th&gt;Value&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;&lt;td&gt;&lt;code style="display:inline;border:none;padding:1px 4px"&gt;{game.Name}&lt;/code&gt;&lt;/td&gt;        &lt;td&gt;Game title&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;&lt;code style="display:inline;border:none;padding:1px 4px"&gt;{game.Genres}&lt;/code&gt;&lt;/td&gt;      &lt;td&gt;Comma-separated genres&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;&lt;code style="display:inline;border:none;padding:1px 4px"&gt;{game.Platforms}&lt;/code&gt;&lt;/td&gt;   &lt;td&gt;Comma-separated platforms&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;&lt;code style="display:inline;border:none;padding:1px 4px"&gt;{game.Tags}&lt;/code&gt;&lt;/td&gt;        &lt;td&gt;Comma-separated tags&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;&lt;code style="display:inline;border:none;padding:1px 4px"&gt;{game.ReleaseYear}&lt;/code&gt;&lt;/td&gt; &lt;td&gt;Release year, or "unknown"&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;&lt;code style="display:inline;border:none;padding:1px 4px"&gt;{game.Description}&lt;/code&gt;&lt;/td&gt; &lt;td&gt;Existing description text&lt;/td&gt;&lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;Example:&lt;/p&gt;
+&lt;code&gt;Suggest 5 games similar to "{game.Name}" (Genres: {game.Genres}). Plain text only.&lt;/code&gt;
+&lt;p&gt;For &lt;strong&gt;Chat&lt;/strong&gt; skills, leaving the template empty opens the window with no opening message.&lt;/p&gt;
+
+&lt;h2&gt;Configuration&lt;/h2&gt;
+&lt;code&gt;Main Menu → Add-ons (F9) → Extensions settings → Generic → Ollama Integration&lt;/code&gt;
+&lt;table&gt;
+  &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Setting&lt;/th&gt;&lt;th&gt;Description&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;&lt;td&gt;Ollama Base URL&lt;/td&gt;     &lt;td&gt;URL of your Ollama instance, e.g. http://192.168.1.50:11434&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;Test Connection&lt;/td&gt;     &lt;td&gt;Checks connectivity and populates the model dropdown&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;Model&lt;/td&gt;               &lt;td&gt;The model to use, e.g. llama3, mistral, gemma3&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;Global System Prompt&lt;/td&gt; &lt;td&gt;Default system prompt for all skills unless a skill overrides it&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;Stream Responses&lt;/td&gt;    &lt;td&gt;Show chat responses token-by-token as they are generated&lt;/td&gt;&lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;To connect to a NAS or remote machine, ensure Ollama is bound to all interfaces on that machine:&lt;/p&gt;
+&lt;code&gt;OLLAMA_HOST=0.0.0.0&lt;/code&gt;
+
+&lt;h2&gt;Managing Skills&lt;/h2&gt;
+&lt;code&gt;Add-ons (F9) → Extensions settings → Generic → Ollama Integration → Skills section&lt;/code&gt;
+&lt;table&gt;
+  &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Button&lt;/th&gt;&lt;th&gt;Action&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;&lt;td&gt;＋ Add&lt;/td&gt;    &lt;td&gt;Create a new skill&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;✎ Edit&lt;/td&gt;   &lt;td&gt;Edit the selected skill&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;✕ Remove&lt;/td&gt; &lt;td&gt;Delete the selected skill (built-in skills cannot be deleted)&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;↑ / ↓&lt;/td&gt;    &lt;td&gt;Reorder skills — controls the order in the right-click menu&lt;/td&gt;&lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+&lt;table&gt;
+  &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Field&lt;/th&gt;&lt;th&gt;Description&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;&lt;td&gt;Skill Name&lt;/td&gt;             &lt;td&gt;Display name shown in the settings list&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;Menu Description&lt;/td&gt;       &lt;td&gt;Text shown in the right-click game menu&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;Menu Section&lt;/td&gt;           &lt;td&gt;Submenu group, e.g. Ollama or Ollama|Info&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;Mode&lt;/td&gt;                   &lt;td&gt;Chat or OneShot&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;Output Target&lt;/td&gt;          &lt;td&gt;Where OneShot results go (Dialog / Description / Notes / Clipboard)&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;System Prompt Override&lt;/td&gt; &lt;td&gt;Per-skill system prompt. Leave empty to use the global one.&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;Prompt Template&lt;/td&gt;        &lt;td&gt;Message sent to the model. Supports {game.X} placeholders.&lt;/td&gt;&lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;/body&gt;
+&lt;/html&gt;</value>
+  </data>
+</root>

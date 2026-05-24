@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using Playnite.SDK;
@@ -15,7 +14,7 @@ namespace OllamaIntegration
             "Be concise and informative. When asked about a specific game, " +
             "provide accurate details about gameplay, story, and genre.";
         private bool _streamResponses = true;
-        private ObservableCollection<Skill> _skills = BuildDefaultSkills();
+        private ObservableCollection<Skill> _skills = [];
 
         public string OllamaUrl
         {
@@ -29,9 +28,7 @@ namespace OllamaIntegration
             set => SetValue(ref _model, value);
         }
 
-        /// <summary>
-        /// Fallback system prompt used when a skill's SystemPromptOverride is empty.
-        /// </summary>
+        /// <summary>Fallback system prompt used when a skill's SystemPromptOverride is empty.</summary>
         public string SystemPrompt
         {
             get => _systemPrompt;
@@ -59,7 +56,7 @@ namespace OllamaIntegration
                     MenuDescription = "Ask Ollama about this game…",
                     MenuSection     = "Ollama",
                     Mode            = SkillMode.Chat,
-                    PromptTemplate  = "",   // empty = open chat with no starter
+                    PromptTemplate  = "",
                     IsBuiltIn       = true
                 },
                 new Skill
@@ -159,7 +156,6 @@ namespace OllamaIntegration
             _plugin = plugin;
             _settings = plugin.LoadPluginSettings<OllamaSettings>() ?? new OllamaSettings();
 
-            // Ensure default skills are present if loading a settings file from an older version
             if (_settings.Skills == null || _settings.Skills.Count == 0)
                 _settings.Skills = OllamaSettings.BuildDefaultSkills();
         }

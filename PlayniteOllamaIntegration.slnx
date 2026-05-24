@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/Solution Items/">
     <File Path="extension.yaml" />
+    <File Path="README.md" />
   </Folder>
   <Project Path="OllamaIntegration\OllamaIntegration.csproj" />
 </Solution>

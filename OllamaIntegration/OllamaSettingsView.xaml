@@ -1,8 +1,10 @@
 <UserControl x:Class="OllamaIntegration.OllamaSettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:OllamaIntegration">
 
     <UserControl.Resources>
+        <local:NullToBoolConverter x:Key="NullToBoolConverter" />
         <Style TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
             <Setter Property="Margin"     Value="0,6,0,2" />
@@ -118,7 +120,7 @@
                 <Button Content="✎ Edit"   Width="72" Padding="0,4" Margin="0,0,6,0"
                         Click="EditSkill_Click"
                         IsEnabled="{Binding SelectedSkill,
-                            Converter={StaticResource ObjectToBoolConverter}}" />
+                            Converter={StaticResource NullToBoolConverter}}" />
                 <Button Content="✕ Remove" Width="72" Padding="0,4" Margin="0,0,6,0"
                         Click="RemoveSkill_Click"
                         IsEnabled="{Binding CanRemoveSkill}" />
