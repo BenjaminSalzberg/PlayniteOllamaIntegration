@@ -40,7 +40,7 @@ namespace OllamaIntegration
             var modeConverter = new ModeToVisibilityConverter();
 
             // ── helpers ───────────────────────────────────────────────────────
-            TextBlock Label(string text) => new TextBlock
+            TextBlock Label(string text) => new()
             {
                 Text = text,
                 Margin = new Thickness(0, 8, 0, 2)

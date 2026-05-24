@@ -23,11 +23,11 @@ namespace OllamaIntegration
         private readonly OllamaSettings _settings;
         private readonly Game? _game;
         private readonly Skill? _skill;
-        private readonly List<ChatMessage> _history = new List<ChatMessage>();
+        private readonly List<ChatMessage> _history = [];
         private CancellationTokenSource? _cts;
 
         public ObservableCollection<ChatBubble> Bubbles { get; } =
-            new ObservableCollection<ChatBubble>();
+            [];
 
         public OllamaChatWindow(
             OllamaClient client,
@@ -65,7 +65,6 @@ namespace OllamaIntegration
             _history.Add(new ChatMessage("system",
                 OllamaIntegrationPlugin.BuildSystemContext(sysPrompt, game)));
 
-            // If the skill has a non-empty template, fire it as the opening message
             if (skill != null && !string.IsNullOrWhiteSpace(skill.PromptTemplate))
                 _ = SendMessageAsync(
                     OllamaIntegrationPlugin.ApplyTemplate(skill.PromptTemplate, game));
@@ -133,9 +132,18 @@ namespace OllamaIntegration
                     ScrollToBottom();
                 }
             }
-            catch (OperationCanceledException) { RefreshBubble(reply, reply.Text + " [cancelled]"); }
-            catch (Exception ex) { RefreshBubble(reply, $"[Error] {ex.Message}"); }
-            finally { SetBusy(false); }
+            catch (OperationCanceledException)
+            {
+                RefreshBubble(reply, (reply.Text ?? "") + " [cancelled]");
+            }
+            catch (Exception ex)
+            {
+                RefreshBubble(reply, $"[Error] {ex.Message}");
+            }
+            finally
+            {
+                SetBusy(false);
+            }
         }
 
         // ObservableCollection doesn't detect property changes on items,

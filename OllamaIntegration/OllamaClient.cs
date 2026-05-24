@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Text;
@@ -14,7 +14,7 @@ namespace OllamaIntegration
         private readonly HttpClient _http;
         private string _baseUrl;
 
-        private static readonly JsonSerializerOptions _jsonOpts = new JsonSerializerOptions
+        private static readonly JsonSerializerOptions _jsonOpts = new()
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
@@ -38,8 +38,9 @@ namespace OllamaIntegration
             var names = new List<string>();
             if (doc.RootElement.TryGetProperty("models", out var models))
                 foreach (var m in models.EnumerateArray())
-                    if (m.TryGetProperty("name", out var name))
-                        names.Add(name.GetString() ?? "");
+                    if (m.TryGetProperty("name", out var name) &&
+                        name.GetString() is string n)
+                        names.Add(n);
             return names;
         }
 
@@ -95,10 +96,11 @@ namespace OllamaIntegration
                 var root = doc.RootElement;
 
                 if (root.TryGetProperty("message", out var msg) &&
-                    msg.TryGetProperty("content", out var content))
+                    msg.TryGetProperty("content", out var content) &&
+                    content.GetString() is string token &&
+                    !string.IsNullOrEmpty(token))
                 {
-                    var token = content.GetString();
-                    if (!string.IsNullOrEmpty(token)) onToken(token);
+                    onToken(token);
                 }
 
                 if (root.TryGetProperty("done", out var done) && done.GetBoolean())
@@ -122,27 +124,21 @@ namespace OllamaIntegration
     public class ChatRequest
     {
         [JsonPropertyName("model")]
-        public string Model { get; set; }
+        public string? Model { get; set; }
 
         [JsonPropertyName("messages")]
-        public List<ChatMessage> Messages { get; set; }
+        public List<ChatMessage>? Messages { get; set; }
 
         [JsonPropertyName("stream")]
         public bool Stream { get; set; }
     }
 
-    public class ChatMessage
+    public class ChatMessage(string role, string content)
     {
         [JsonPropertyName("role")]
-        public string Role { get; set; }   // "system" | "user" | "assistant"
+        public string? Role { get; set; } = role;
 
         [JsonPropertyName("content")]
-        public string Content { get; set; }
-
-        public ChatMessage(string role, string content)
-        {
-            Role = role;
-            Content = content;
-        }
+        public string? Content { get; set; } = content;
     }
 }

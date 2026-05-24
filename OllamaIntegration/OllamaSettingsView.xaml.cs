@@ -1,11 +1,12 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 
 namespace OllamaIntegration
 {
     public partial class OllamaSettingsView : UserControl
     {
-        private OllamaSettingsViewModel Vm => DataContext as OllamaSettingsViewModel;
+        // 'as' casts always return nullable — reflected in the return type.
+        private OllamaSettingsViewModel? Vm => DataContext as OllamaSettingsViewModel;
 
         public OllamaSettingsView() => InitializeComponent();
 
@@ -16,12 +17,15 @@ namespace OllamaIntegration
         // ── Skill management ──────────────────────────────────────────────────
         private void AddSkill_Click(object sender, RoutedEventArgs e)
         {
+            var vm = Vm;
+            if (vm == null) return;
+
             var skill = new Skill();
             var win = new SkillEditWindow(skill) { Owner = Window.GetWindow(this) };
             if (win.ShowDialog() == true)
             {
-                Vm.Settings.Skills.Add(skill);
-                Vm.SelectedSkill = skill;
+                vm.Settings.Skills.Add(skill);
+                vm.SelectedSkill = skill;
             }
         }
 
@@ -29,14 +33,15 @@ namespace OllamaIntegration
         {
             if (Vm?.SelectedSkill == null) return;
             var win = new SkillEditWindow(Vm.SelectedSkill) { Owner = Window.GetWindow(this) };
-            win.ShowDialog();   // changes applied in-place on Save
+            win.ShowDialog();
         }
 
         private void RemoveSkill_Click(object sender, RoutedEventArgs e)
         {
-            if (Vm?.SelectedSkill == null || Vm.SelectedSkill.IsBuiltIn) return;
-            Vm.Settings.Skills.Remove(Vm.SelectedSkill);
-            Vm.SelectedSkill = null;
+            var vm = Vm;
+            if (vm?.SelectedSkill == null || vm.SelectedSkill.IsBuiltIn) return;
+            vm.Settings.Skills.Remove(vm.SelectedSkill);
+            vm.SelectedSkill = null;
         }
 
         private void MoveUp_Click(object sender, RoutedEventArgs e)

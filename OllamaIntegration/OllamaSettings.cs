@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Drawing.Drawing2D;
 using Playnite.SDK;
 using Playnite.SDK.Data;
 
@@ -53,8 +52,7 @@ namespace OllamaIntegration
 
         // ── Default skill catalogue ───────────────────────────────────────────
         public static ObservableCollection<Skill> BuildDefaultSkills() =>
-            new ObservableCollection<Skill>
-            {
+            [
                 new Skill
                 {
                     Name            = "Chat about this game",
@@ -112,7 +110,7 @@ namespace OllamaIntegration
                         "Mention tone, audience, and one standout feature. Plain text only.",
                     IsBuiltIn       = false
                 }
-            };
+            ];
     }
 
     // ── Settings view-model ───────────────────────────────────────────────────
@@ -120,9 +118,9 @@ namespace OllamaIntegration
     {
         private readonly OllamaIntegrationPlugin _plugin;
         private OllamaSettings _settings;
-        private List<string> _availableModels = new List<string>();
+        private List<string> _availableModels = [];
         private string _pingStatus = "";
-        private Skill _selectedSkill;
+        private Skill? _selectedSkill;
 
         public OllamaSettings Settings
         {
@@ -142,7 +140,7 @@ namespace OllamaIntegration
             set => SetValue(ref _pingStatus, value);
         }
 
-        public Skill SelectedSkill
+        public Skill? SelectedSkill
         {
             get => _selectedSkill;
             set
@@ -172,7 +170,7 @@ namespace OllamaIntegration
 
         public bool VerifySettings(out List<string> errors)
         {
-            errors = new List<string>();
+            errors = [];
             if (string.IsNullOrWhiteSpace(Settings.OllamaUrl))
                 errors.Add("Ollama URL must not be empty.");
             if (string.IsNullOrWhiteSpace(Settings.Model))

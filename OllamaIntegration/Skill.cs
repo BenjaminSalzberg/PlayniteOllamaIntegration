@@ -105,7 +105,7 @@ namespace OllamaIntegration
         }
 
         // ── Helpers ──────────────────────────────────────────────────────────
-        public Skill Clone() => new Skill
+        public Skill Clone() => new()
         {
             Id = Id,
             Name = Name,

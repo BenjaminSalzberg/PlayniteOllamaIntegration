@@ -13,8 +13,10 @@ namespace OllamaIntegration
     {
         private static readonly ILogger Logger = LogManager.GetLogger();
 
-        private OllamaSettingsViewModel? _settingsVm;
-        private OllamaClient? _client;
+        // Both are assigned immediately in the constructor — null! avoids
+        // cascading nullable warnings without hiding real null-safety issues.
+        private readonly OllamaSettingsViewModel _settingsVm;
+        private OllamaClient _client;
 
         public override Guid Id { get; } =
             Guid.Parse("a1b2c3d4-e5f6-7890-abcd-ef1234567890");
@@ -23,23 +25,19 @@ namespace OllamaIntegration
         {
             Properties = new GenericPluginProperties { HasSettings = true };
             _settingsVm = new OllamaSettingsViewModel(this);
-            RefreshClient();
+            _client = new OllamaClient(_settingsVm.Settings.OllamaUrl);
 
             Application.Current.Resources["RoleToBrushConverter"] =
                 new RoleToBrushConverter();
         }
 
         private void RefreshClient() =>
-            _client = new OllamaClient(_settingsVm?.Settings?.OllamaUrl ?? string.Empty);
+            _client = new OllamaClient(_settingsVm.Settings.OllamaUrl);
 
         // ── Game context-menu: one item per skill ─────────────────────────────
         public override IEnumerable<GameMenuItem> GetGameMenuItems(
             GetGameMenuItemsArgs args)
         {
-            if (_settingsVm == null)
-            {
-                yield break;
-            }
             var game = args.Games[0];
             foreach (var skill in _settingsVm.Settings.Skills)
             {
@@ -79,10 +77,6 @@ namespace OllamaIntegration
         // ── Open chat window ──────────────────────────────────────────────────
         private void OpenChatWindow(Game? game, Skill? skill)
         {
-            if (_client == null || _settingsVm == null)
-            {
-                return;
-            }
             var win = new OllamaChatWindow(_client, _settingsVm.Settings, game, skill)
             {
                 Owner = Application.Current.MainWindow
@@ -91,39 +85,24 @@ namespace OllamaIntegration
         }
 
         // ── Run a OneShot skill ───────────────────────────────────────────────
+        // game comes from the right-click context so is always non-null here.
         private async System.Threading.Tasks.Task RunOneShotAsync(Game game, Skill skill)
         {
-            string sysPrompt;
-            if (_settingsVm == null)
-            {
-                return;
-            }
-            else if (skill == null)
-            {
-                sysPrompt = _settingsVm.Settings.SystemPrompt;
-            }
-            else if (!string.IsNullOrWhiteSpace(skill.SystemPromptOverride))
-            {
-                sysPrompt = skill.SystemPromptOverride;
-            }
-            else
-            {
-                sysPrompt = _settingsVm.Settings.SystemPrompt;
-            }
-
-            var userMsg = ApplyTemplate(skill.PromptTemplate, game);
+            var sysPrompt = string.IsNullOrWhiteSpace(skill.SystemPromptOverride)
+                ? _settingsVm.Settings.SystemPrompt
+                : skill.SystemPromptOverride;
 
             var history = new List<ChatMessage>
             {
-                new ChatMessage("system", BuildSystemContext(sysPrompt, game)),
-                new ChatMessage("user",   userMsg)
+                new("system", BuildSystemContext(sysPrompt, game)),
+                new("user",   ApplyTemplate(skill.PromptTemplate, game))
             };
 
             try
             {
                 PlayniteApi.Dialogs.ActivateGlobalProgress(async progress =>
                 {
-                    progress.Text = $"Running skill \"{skill.Name}\" for \"{game?.Name}\"…";
+                    progress.Text = $"Running skill \"{skill.Name}\" for \"{game.Name}\"…";
 
                     var reply = await _client.ChatAsync(
                         _settingsVm.Settings.Model, history, progress.CancelToken);
@@ -140,7 +119,8 @@ namespace OllamaIntegration
             }
         }
 
-        private void ApplyOneShotOutput(Skill skill, Game? game, string result)
+        // game is non-nullable here: OneShot skills are always triggered from a game.
+        private void ApplyOneShotOutput(Skill skill, Game game, string result)
         {
             switch (skill.Output)
             {
@@ -178,29 +158,28 @@ namespace OllamaIntegration
         }
 
         // ── Template substitution ─────────────────────────────────────────────
-        /// <summary>
-        /// Replaces {game.X} placeholders in a skill's prompt template.
-        /// </summary>
-        public static string ApplyTemplate(string template, Game game)
+        public static string ApplyTemplate(string? template, Game? game)
         {
-            if (string.IsNullOrEmpty(template) || game == null) return template ?? "";
+            if (string.IsNullOrEmpty(template))
+            { 
+                return string.Empty;
+            }
+            
+            if (game == null)
+            { 
+                return template!;
+            }
 
-            return template
-                .Replace("{game.Name}",        game.Name ?? "")
-                .Replace("{game.Genres}",       Join(game.Genres))
-                .Replace("{game.Platforms}",    Join(game.Platforms))
-                .Replace("{game.Tags}",         Join(game.Tags))
-                .Replace("{game.ReleaseYear}",  game.ReleaseYear?.ToString() ?? "unknown")
-                .Replace("{game.Description}",  game.Description ?? "");
+            return template!
+                .Replace("{game.Name}", game.Name ?? "")
+                .Replace("{game.Genres}", Join(game.Genres))
+                .Replace("{game.Platforms}", Join(game.Platforms))
+                .Replace("{game.Tags}", Join(game.Tags))
+                .Replace("{game.ReleaseYear}", game.ReleaseYear?.ToString() ?? "unknown")
+                .Replace("{game.Description}", game.Description ?? "");
         }
 
-        private static string Join<T>(IEnumerable<T> items) =>
-            items != null ? string.Join(", ", items) : "";
-
-        /// <summary>
-        /// Builds the system message, optionally appending game metadata.
-        /// </summary>
-        public static string BuildSystemContext(string systemPrompt, Game game)
+        public static string BuildSystemContext(string systemPrompt, Game? game)
         {
             if (game == null) return systemPrompt;
 
@@ -211,6 +190,9 @@ namespace OllamaIntegration
                    $"Tags: {Join(game.Tags)}\n" +
                    $"Release year: {game.ReleaseYear?.ToString() ?? "unknown"}.";
         }
+
+        private static string Join<T>(IEnumerable<T>? items) =>
+            items != null ? string.Join(", ", items) : "";
 
         // ── Settings ──────────────────────────────────────────────────────────
         public override ISettings GetSettings(bool firstRunSettings) => _settingsVm;
