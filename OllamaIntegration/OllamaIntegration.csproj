@@ -25,8 +25,13 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="ILRepack" Version="2.0.33" />
-		<PackageReference Include="PlayniteSDK" Version="6.11.0" />
+		<PackageReference Include="ILRepack" Version="2.0.45">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="Markdig" Version="1.2.0" />
+		<PackageReference Include="Markdig.Wpf" Version="0.5.0.1" />
+		<PackageReference Include="PlayniteSDK" Version="6.16.0" />
 		<PackageReference Include="System.Net.Http" Version="4.3.4" />
 		<PackageReference Include="System.Text.Json" Version="10.0.8" />
 	</ItemGroup>
@@ -37,7 +42,7 @@
 			<PluginDir>$(APPDATA)\Playnite\Extensions\OllamaIntegration_Generic_Plugin</PluginDir>
 		</PropertyGroup>
 		<MakeDir Directories="$(PluginDir)" />
-		<Copy SourceFiles="$(TargetPath)"              DestinationFolder="$(PluginDir)" />
+		<Copy SourceFiles="$(TargetPath)" DestinationFolder="$(PluginDir)" />
 		<Copy SourceFiles="@(ReferenceCopyLocalPaths)" DestinationFolder="$(PluginDir)" />
 		<Copy SourceFiles="$(SolutionDir)extension.yaml" DestinationFolder="$(PluginDir)" />
 	</Target>
@@ -57,36 +62,20 @@
 		</ItemGroup>
 
 		<!-- Write a response file — one argument per line, no quoting issues -->
-		<WriteLinesToFile File="$(RspFile)" Overwrite="true" Lines="
-      /out:$(MergedDll)
-      /internalize
-      /allowdup
-      /allowduplicateresources
-      /target:library
-      /lib:$(TargetDir)
-      $(TargetDir)OllamaIntegration.dll
-      $(TargetDir)System.Text.Json.dll
-      $(TargetDir)System.Text.Encodings.Web.dll
-      $(TargetDir)System.Net.Http.dll
-      $(TargetDir)System.Memory.dll
-      $(TargetDir)System.Buffers.dll
-      $(TargetDir)System.Numerics.Vectors.dll
-      $(TargetDir)System.Runtime.CompilerServices.Unsafe.dll" />
+		<WriteLinesToFile File="$(RspFile)" Overwrite="true" Lines="&#xD;&#xA;      /out:$(MergedDll)&#xD;&#xA;      /internalize&#xD;&#xA;      /allowdup&#xD;&#xA;      /allowduplicateresources&#xD;&#xA;      /target:library&#xD;&#xA;      /lib:$(TargetDir)&#xD;&#xA;      $(TargetDir)OllamaIntegration.dll&#xD;&#xA;      $(TargetDir)System.Text.Json.dll&#xD;&#xA;      $(TargetDir)System.Text.Encodings.Web.dll&#xD;&#xA;      $(TargetDir)System.Net.Http.dll&#xD;&#xA;      $(TargetDir)System.Memory.dll&#xD;&#xA;      $(TargetDir)System.Buffers.dll&#xD;&#xA;      $(TargetDir)System.Numerics.Vectors.dll&#xD;&#xA;      $(TargetDir)System.Runtime.CompilerServices.Unsafe.dll" />
 
 		<!-- Run ILRepack via the response file -->
 		<Exec Command="&quot;@(ILRepackExe->'%(FullPath)', '')&quot; @&quot;$(RspFile)&quot;" />
 
 		<!-- Stage the package folder -->
 		<MakeDir Directories="$(PackageDir)" />
-		<Copy SourceFiles="$(MergedDll)"                 DestinationFiles="$(PackageDir)OllamaIntegration.dll" />
+		<Copy SourceFiles="$(MergedDll)" DestinationFiles="$(PackageDir)OllamaIntegration.dll" />
 		<Copy SourceFiles="$(SolutionDir)extension.yaml" DestinationFolder="$(PackageDir)" />
 
 		<!-- Zip into .pext -->
-		<ZipDirectory SourceDirectory="$(PackageDir)"
-					  DestinationFile="$(PextPath)"
-					  Overwrite="true" />
+		<ZipDirectory SourceDirectory="$(PackageDir)" DestinationFile="$(PextPath)" Overwrite="true" />
 
-		<Message Text="==> Release package: $(PextPath)" Importance="high" />
+		<Message Text="==&gt; Release package: $(PextPath)" Importance="high" />
 	</Target>
 
 </Project>

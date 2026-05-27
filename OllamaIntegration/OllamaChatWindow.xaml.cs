@@ -1,10 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
+using Markdig;
 using Playnite.SDK.Models;
 
 namespace OllamaIntegration
@@ -25,6 +27,12 @@ namespace OllamaIntegration
         private readonly Skill? _skill;
         private readonly List<ChatMessage> _history = [];
         private CancellationTokenSource? _cts;
+
+        // Throttle: minimum ms between UI refreshes during streaming
+        private const int StreamThrottleMs = 50;
+
+        private static readonly MarkdownPipeline _mdPipeline =
+            new MarkdownPipelineBuilder().UseAdvancedExtensions().Build();
 
         public ObservableCollection<ChatBubble> Bubbles { get; } =
             [];
@@ -66,8 +74,10 @@ namespace OllamaIntegration
                 OllamaIntegrationPlugin.BuildSystemContext(sysPrompt, game)));
 
             if (skill != null && !string.IsNullOrWhiteSpace(skill.PromptTemplate))
+            {
                 _ = SendMessageAsync(
                     OllamaIntegrationPlugin.ApplyTemplate(skill.PromptTemplate, game));
+            }
         }
 
         // ── Input handling ────────────────────────────────────────────────────
@@ -80,16 +90,23 @@ namespace OllamaIntegration
             }
         }
 
-        private void SendButton_Click(object sender, RoutedEventArgs e) =>
+        private void SendButton_Click(object sender, RoutedEventArgs e)
+        {
             _ = SendMessageAsync(InputBox.Text.Trim());
+        }
 
-        private void CancelButton_Click(object sender, RoutedEventArgs e) =>
+        private void CancelButton_Click(object sender, RoutedEventArgs e)
+        {
             _cts?.Cancel();
+        }
 
         // ── Core send / receive ───────────────────────────────────────────────
         private async Task SendMessageAsync(string userText)
         {
-            if (string.IsNullOrEmpty(userText)) return;
+            if (string.IsNullOrEmpty(userText))
+            {
+                return;
+            }
 
             InputBox.Clear();
             SetBusy(true);
@@ -97,7 +114,7 @@ namespace OllamaIntegration
             Bubbles.Add(new ChatBubble { Role = "User", Text = userText });
             _history.Add(new ChatMessage("user", userText));
 
-            var reply = new ChatBubble { Role = "Ollama", Text = "" };
+            ChatBubble reply = new() { Role = "Ollama", Text = "" };
             Bubbles.Add(reply);
             ScrollToBottom();
 
@@ -107,25 +124,36 @@ namespace OllamaIntegration
             {
                 if (_settings.StreamResponses)
                 {
-                    var sb = new System.Text.StringBuilder();
+                    StringBuilder sb = new();
+                    var lastRender = DateTime.MinValue;
 
                     await _client.ChatStreamAsync(
                         _settings.Model, _history,
-                        token =>
+                        async token =>
                         {
-                            sb.Append(token);
-                            Dispatcher.Invoke(() =>
+                            _ = sb.Append(token);
+
+                            // Throttle UI updates to avoid flooding the dispatcher
+                            if ((DateTime.UtcNow - lastRender).TotalMilliseconds >= StreamThrottleMs)
                             {
-                                RefreshBubble(reply, sb.ToString());
-                                ScrollToBottom();
-                            });
+                                lastRender = DateTime.UtcNow;
+                                await Dispatcher.InvokeAsync(() =>
+                                {
+                                    RefreshBubble(reply, sb.ToString());
+                                    ScrollToBottom();
+                                });
+                            }
                         }, _cts.Token);
 
-                    _history.Add(new ChatMessage("assistant", sb.ToString()));
+                    // Final render with complete text
+                    string finalText = sb.ToString();
+                    RefreshBubble(reply, finalText);
+                    _history.Add(new ChatMessage("assistant", finalText));
+                    ScrollToBottom();
                 }
                 else
                 {
-                    var text = await _client.ChatAsync(
+                    string text = await _client.ChatAsync(
                         _settings.Model, _history, _cts.Token);
                     RefreshBubble(reply, text);
                     _history.Add(new ChatMessage("assistant", text));
@@ -134,11 +162,11 @@ namespace OllamaIntegration
             }
             catch (OperationCanceledException)
             {
-                RefreshBubble(reply, (reply.Text ?? "") + " [cancelled]");
+                RefreshBubble(reply, (reply.Text ?? "") + "\n\n*[cancelled]*");
             }
             catch (Exception ex)
             {
-                RefreshBubble(reply, $"[Error] {ex.Message}");
+                RefreshBubble(reply, $"**[Error]** {ex.Message}");
             }
             finally
             {
@@ -146,12 +174,10 @@ namespace OllamaIntegration
             }
         }
 
-        // ObservableCollection doesn't detect property changes on items,
-        // so we replace the item to force the UI to refresh.
         private void RefreshBubble(ChatBubble bubble, string newText)
         {
             bubble.Text = newText;
-            var idx = Bubbles.IndexOf(bubble);
+            int idx = Bubbles.IndexOf(bubble);
             if (idx >= 0) { Bubbles.RemoveAt(idx); Bubbles.Insert(idx, bubble); }
         }
 
@@ -165,7 +191,9 @@ namespace OllamaIntegration
         private void ScrollToBottom()
         {
             if (ChatList.Items.Count > 0)
+            {
                 ChatList.ScrollIntoView(ChatList.Items[ChatList.Items.Count - 1]);
+            }
         }
     }
 }
