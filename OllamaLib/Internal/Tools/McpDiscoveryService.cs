@@ -1,4 +1,6 @@
-﻿namespace OllamaLib.Internal.Tools
+﻿using OllamaLib.Internal;
+
+namespace OllamaLib.Internal.Tools
 {
     internal sealed class McpDiscoveryService : IMcpDiscoveryService
     {
@@ -22,7 +24,7 @@
                 $"{serverUrl.TrimEnd('/')}/mcp", body, ct);
             _ = resp.EnsureSuccessStatusCode();
 
-            string json = await resp.Content.ReadAsStringAsync();
+            string json = await ShimHelper.ReadStringAsync(resp.Content, ct);
             using JsonDocument doc = JsonDocument.Parse(json);
             JsonElement root = doc.RootElement;
 

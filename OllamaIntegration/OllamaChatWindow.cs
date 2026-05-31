@@ -137,12 +137,6 @@ namespace OllamaIntegration
 
         private static DataTemplate BuildBubbleTemplate()
         {
-            // RichTextBox.Document is not a DependencyProperty, so we use
-            // a ContentControl with a custom ContentTemplate that calls a
-            // FrameworkElement subclass to host the FlowDocument.
-            DataTemplate dt = new();
-            dt.DataType = typeof(ChatBubble);
-
             FrameworkElementFactory contentHost = new(typeof(BubbleContentHost));
             contentHost.SetBinding(BubbleContentHost.BubbleProperty,
                 new System.Windows.Data.Binding("."));

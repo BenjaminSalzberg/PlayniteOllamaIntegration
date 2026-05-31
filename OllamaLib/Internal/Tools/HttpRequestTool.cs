@@ -1,4 +1,6 @@
-﻿namespace OllamaLib.Internal.Tools
+﻿using OllamaLib.Internal;
+
+namespace OllamaLib.Internal.Tools
 {
     internal sealed class HttpRequestTool : ITool
     {
@@ -54,12 +56,15 @@
             else
                 resp = await _http.GetAsync(url, ct);
 
-            var text = await resp.Content.ReadAsStringAsync();
+            var text = await ShimHelper.ReadStringAsync(resp.Content, ct);
 
             const int maxChars = 4000;
             if (text.Length > maxChars)
+#if NET5_0_OR_GREATER
+                text = string.Concat(text.AsSpan(0, maxChars), "\n[truncated]");
+#else
                 text = text.Substring(0, maxChars) + "\n[truncated]";
-
+#endif
             return $"HTTP {(int)resp.StatusCode} {resp.StatusCode}\n\n{text}";
         }
     }

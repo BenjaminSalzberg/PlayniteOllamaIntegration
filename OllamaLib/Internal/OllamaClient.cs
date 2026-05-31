@@ -6,7 +6,6 @@ namespace OllamaLib.Internal
     {
         private readonly HttpClient _http;
         private string _baseUrl;
-
         private static readonly JsonSerializerOptions _opts = new()
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -31,7 +30,7 @@ namespace OllamaLib.Internal
             HttpResponseMessage resp = await _http.GetAsync($"{_baseUrl}/api/tags", ct);
             _ = resp.EnsureSuccessStatusCode();
 
-            using JsonDocument doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
+            using JsonDocument doc = JsonDocument.Parse(await ShimHelper.ReadStringAsync(resp.Content, ct));
             List<string> names = [];
             if (doc.RootElement.TryGetProperty("models", out JsonElement models))
             {
@@ -77,7 +76,7 @@ namespace OllamaLib.Internal
                 HttpResponseMessage resp = await _http.PostAsync($"{_baseUrl}/api/chat", body, ct);
                 _ = resp.EnsureSuccessStatusCode();
 
-                using JsonDocument doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
+                using JsonDocument doc = JsonDocument.Parse(await ShimHelper.ReadStringAsync(resp.Content, ct));
                 JsonElement msg = doc.RootElement.GetProperty("message");
 
                 // ── Tool calls ────────────────────────────────────────────────
@@ -133,11 +132,11 @@ namespace OllamaLib.Internal
                 req, HttpCompletionOption.ResponseHeadersRead, ct);
             _ = resp.EnsureSuccessStatusCode();
 
-            using Stream stream = await resp.Content.ReadAsStreamAsync();
+            using Stream stream = await ShimHelper.ReadStreamAsync(resp.Content, ct);
             using StreamReader reader = new(stream);
 
             string? line;
-            while ((line = await reader.ReadLineAsync()) != null &&
+            while ((line = await ShimHelper.ReadLineAsync(reader, ct)) != null &&
                    !ct.IsCancellationRequested)
             {
                 if (string.IsNullOrEmpty(line))

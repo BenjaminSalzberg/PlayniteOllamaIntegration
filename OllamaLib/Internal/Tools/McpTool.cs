@@ -1,4 +1,6 @@
-﻿namespace OllamaLib.Internal.Tools
+﻿using OllamaLib.Internal;
+
+namespace OllamaLib.Internal.Tools
 {
     internal sealed class McpTool : ITool
     {
@@ -36,7 +38,7 @@
                 rpcRequest.ToJsonString(), Encoding.UTF8, "application/json");
 
             HttpResponseMessage resp = await _http.PostAsync($"{_serverUrl}/mcp", body, ct);
-            string json = await resp.Content.ReadAsStringAsync();
+            string json = await ShimHelper.ReadStringAsync(resp.Content, ct);
 
             using JsonDocument doc = JsonDocument.Parse(json);
             JsonElement root = doc.RootElement;
