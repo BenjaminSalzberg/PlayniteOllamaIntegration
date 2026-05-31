@@ -1,55 +1,62 @@
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using OllamaLib;
+using OllamaLib.Internal;
+using OllamaLib.Models;
 using Playnite.SDK;
-using Playnite.SDK.Data;
 
 namespace OllamaIntegration
 {
     public class OllamaSettings : ObservableObject
     {
-        private string _ollamaUrl = "http://192.168.1.100:11434";
-        private string _model = "llama3";
-        private string _systemPrompt =
-            "You are a helpful assistant specialized in video games. " +
-            "Be concise and informative. When asked about a specific game, " +
-            "provide accurate details about gameplay, story, and genre.";
-        private bool _streamResponses = true;
-        private ObservableCollection<Skill> _skills = [];
-
         public string OllamaUrl
         {
-            get => _ollamaUrl;
-            set => SetValue(ref _ollamaUrl, value);
-        }
+            get;
+            set => SetValue(ref field, value);
+        } = "http://192.168.1.100:11434";
 
         public string Model
         {
-            get => _model;
-            set => SetValue(ref _model, value);
-        }
+            get;
+            set => SetValue(ref field, value);
+        } = "llama3";
 
-        /// <summary>Fallback system prompt used when a skill's SystemPromptOverride is empty.</summary>
         public string SystemPrompt
         {
-            get => _systemPrompt;
-            set => SetValue(ref _systemPrompt, value);
-        }
+            get;
+            set => SetValue(ref field, value);
+        } = "You are a helpful assistant specialized in video games. " +
+            "Be concise and informative. When asked about a specific game, " +
+            "provide accurate details about gameplay, story, and genre.";
 
         public bool StreamResponses
         {
-            get => _streamResponses;
-            set => SetValue(ref _streamResponses, value);
-        }
+            get;
+            set => SetValue(ref field, value);
+        } = true;
+
+        public bool EnableHttpTool
+        {
+            get;
+            set => SetValue(ref field, value);
+        } = true;
 
         public ObservableCollection<Skill> Skills
         {
-            get => _skills;
-            set => SetValue(ref _skills, value);
-        }
+            get;
+            set => SetValue(ref field, value);
+        } = [];
 
-        // ── Default skill catalogue ───────────────────────────────────────────
-        public static ObservableCollection<Skill> BuildDefaultSkills() =>
-            [
+        public ObservableCollection<McpServerConfig> McpServers
+        {
+            get;
+            set => SetValue(ref field, value);
+        } = [];
+
+        public static ObservableCollection<Skill> BuildDefaultSkills()
+        {
+            return [
                 new Skill
                 {
                     Name            = "Chat about this game",
@@ -80,7 +87,6 @@ namespace OllamaIntegration
                     MenuSection     = "Ollama",
                     Mode            = SkillMode.Chat,
                     PromptTemplate  = "Give me some useful tips and tricks for {game.Name}.",
-                    IsBuiltIn       = false
                 },
                 new Skill
                 {
@@ -93,7 +99,6 @@ namespace OllamaIntegration
                         "Suggest 5 games similar to \"{game.Name}\" (Genres: {game.Genres}). " +
                         "For each give the title and one sentence explaining the similarity. " +
                         "Plain text only.",
-                    IsBuiltIn       = false
                 },
                 new Skill
                 {
@@ -105,19 +110,15 @@ namespace OllamaIntegration
                     PromptTemplate  =
                         "Write a single short paragraph personal review note for \"{game.Name}\". " +
                         "Mention tone, audience, and one standout feature. Plain text only.",
-                    IsBuiltIn       = false
                 }
             ];
+        }
     }
 
-    // ── Settings view-model ───────────────────────────────────────────────────
     public class OllamaSettingsViewModel : ObservableObject, ISettings
     {
         private readonly OllamaIntegrationPlugin _plugin;
         private OllamaSettings _settings;
-        private List<string> _availableModels = [];
-        private string _pingStatus = "";
-        private Skill? _selectedSkill;
 
         public OllamaSettings Settings
         {
@@ -127,29 +128,30 @@ namespace OllamaIntegration
 
         public List<string> AvailableModels
         {
-            get => _availableModels;
-            set => SetValue(ref _availableModels, value);
-        }
+            get;
+            set => SetValue(ref field, value);
+        } = [];
 
         public string PingStatus
         {
-            get => _pingStatus;
-            set => SetValue(ref _pingStatus, value);
-        }
+            get;
+            set => SetValue(ref field, value);
+        } = "";
 
         public Skill? SelectedSkill
         {
-            get => _selectedSkill;
-            set
-            {
-                SetValue(ref _selectedSkill, value);
-                OnPropertyChanged(nameof(CanRemoveSkill));
-            }
+            get;
+            set { SetValue(ref field, value); OnPropertyChanged(nameof(CanRemoveSkill)); }
         }
 
-        /// <summary>Built-in skills cannot be removed (but can be edited).</summary>
-        public bool CanRemoveSkill =>
-            _selectedSkill != null && !_selectedSkill.IsBuiltIn;
+        public McpServerConfig? SelectedServer
+        {
+            get;
+            set { SetValue(ref field, value); OnPropertyChanged(nameof(CanRemoveServer)); }
+        }
+
+        public bool CanRemoveSkill => SelectedSkill != null && !SelectedSkill.IsBuiltIn;
+        public bool CanRemoveServer => SelectedServer != null;
 
         public OllamaSettingsViewModel(OllamaIntegrationPlugin plugin)
         {
@@ -157,35 +159,74 @@ namespace OllamaIntegration
             _settings = plugin.LoadPluginSettings<OllamaSettings>() ?? new OllamaSettings();
 
             if (_settings.Skills == null || _settings.Skills.Count == 0)
+            {
                 _settings.Skills = OllamaSettings.BuildDefaultSkills();
+            }
+
+            _settings.McpServers ??= [];
         }
 
         public void BeginEdit() { }
         public void CancelEdit() { }
-        public void EndEdit() => _plugin.SavePluginSettings(Settings);
+
+        public void EndEdit()
+        {
+            _plugin.SavePluginSettings(Settings);
+            _plugin.OnSettingsSaved();
+        }
 
         public bool VerifySettings(out List<string> errors)
         {
             errors = [];
             if (string.IsNullOrWhiteSpace(Settings.OllamaUrl))
+            {
                 errors.Add("Ollama URL must not be empty.");
+            }
+
             if (string.IsNullOrWhiteSpace(Settings.Model))
+            {
                 errors.Add("A model name is required.");
+            }
+
             return errors.Count == 0;
         }
 
         public async void TestConnection()
         {
             PingStatus = "Testing…";
-            var client = new OllamaClient(Settings.OllamaUrl);
+            IOllamaClient client = OllamaLibFactory.CreateClient(new OllamaOptions
+            { BaseUrl = Settings.OllamaUrl });
             if (await client.PingAsync())
             {
                 PingStatus = "✔ Connected";
-                AvailableModels = await client.GetModelsAsync();
+                AvailableModels = [.. await client.GetModelsAsync()];
             }
             else
             {
                 PingStatus = "✘ Could not reach Ollama";
+            }
+        }
+
+        public async void TestMcpServer(McpServerConfig server)
+        {
+            server.Enabled = false; // visual feedback — re-enabled on success
+            try
+            {
+                IMcpDiscoveryService discovery = OllamaLibFactory.CreateDiscoveryService();
+                IReadOnlyList<DiscoveredTool> tools = await discovery.DiscoverAsync(server.Url);
+                server.Enabled = true;
+                _ = System.Windows.MessageBox.Show(
+                    $"Found {tools.Count} tool(s):\n" +
+                    string.Join("\n", System.Linq.Enumerable.Select(tools, t => $"• {t.Name} — {t.Description}")),
+                    $"MCP: {server.Name}");
+            }
+            catch (Exception ex)
+            {
+                _ = System.Windows.MessageBox.Show(
+                    $"Could not reach server:\n{ex.Message}",
+                    $"MCP: {server.Name}",
+                    System.Windows.MessageBoxButton.OK,
+                    System.Windows.MessageBoxImage.Warning);
             }
         }
     }

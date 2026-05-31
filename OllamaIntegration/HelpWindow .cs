@@ -13,7 +13,7 @@ namespace OllamaIntegration
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             ResizeMode = ResizeMode.CanResize;
 
-            var browser = new WebBrowser();
+            WebBrowser browser = new();
             browser.NavigateToString(Properties.Resources.HelpHtml);
             Content = browser;
         }
