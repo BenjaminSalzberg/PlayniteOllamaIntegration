@@ -1,0 +1,79 @@
+<Window x:Class="OllamaIntegration.SkillEditWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:OllamaIntegration"
+        Title="Edit Skill" SizeToContent="Height" Width="560"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        Background="{DynamicResource ControlBackgroundBrush}">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="B2V" />
+        <local:ModeToVisibilityConverter x:Key="ModeToVis" />
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="Margin"     Value="0,6,0,2" />
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Padding"    Value="6,4" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}" />
+        </Style>
+    </Window.Resources>
+
+    <StackPanel Margin="16">
+
+        <!-- Name -->
+        <TextBlock Text="Skill Name" />
+        <TextBox Text="{Binding EditSkill.Name, UpdateSourceTrigger=PropertyChanged}" />
+
+        <!-- Menu Description -->
+        <TextBlock Text="Menu Description  (shown in right-click menu)" />
+        <TextBox Text="{Binding EditSkill.MenuDescription, UpdateSourceTrigger=PropertyChanged}" />
+
+        <!-- Menu Section -->
+        <TextBlock Text="Menu Section  (e.g. Ollama  or  Ollama|Info)" />
+        <TextBox Text="{Binding EditSkill.MenuSection, UpdateSourceTrigger=PropertyChanged}" />
+
+        <!-- Mode -->
+        <TextBlock Text="Mode" />
+        <ComboBox ItemsSource="{Binding Modes}"
+                  SelectedItem="{Binding EditSkill.Mode}"
+                  Padding="6,4" />
+
+        <!-- OneShot output – only when mode = OneShot -->
+        <StackPanel Visibility="{Binding EditSkill.Mode,
+                        Converter={StaticResource ModeToVis}}">
+            <TextBlock Text="Output Target  (OneShot only)" />
+            <ComboBox ItemsSource="{Binding Outputs}"
+                      SelectedItem="{Binding EditSkill.Output}"
+                      Padding="6,4" />
+        </StackPanel>
+
+        <!-- System Prompt Override -->
+        <TextBlock Text="System Prompt Override  (leave empty to use global)" />
+        <TextBox Text="{Binding EditSkill.SystemPromptOverride, UpdateSourceTrigger=PropertyChanged}"
+                 AcceptsReturn="True" TextWrapping="Wrap"
+                 Height="72" VerticalScrollBarVisibility="Auto" />
+
+        <!-- Prompt Template -->
+        <TextBlock Text="Prompt Template" />
+        <TextBox Text="{Binding EditSkill.PromptTemplate, UpdateSourceTrigger=PropertyChanged}"
+                 AcceptsReturn="True" TextWrapping="Wrap"
+                 Height="90" VerticalScrollBarVisibility="Auto" />
+
+        <!-- Placeholder reference -->
+        <Border BorderBrush="{DynamicResource WindowPanelSeparatorBrush}"
+                BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="0,6,0,0">
+            <TextBlock FontSize="11" TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextBrushDarker}"
+                       Text="Available placeholders: {game.Name}  {game.Genres}  {game.Platforms}  {game.ReleaseYear}  {game.Description}  {game.Tags}" />
+        </Border>
+
+        <!-- Buttons -->
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="Save" Width="80" Margin="0,0,8,0" Click="Save_Click" IsDefault="True" />
+            <Button Content="Cancel" Width="80" Click="Cancel_Click" IsCancel="True" />
+        </StackPanel>
+
+    </StackPanel>
+</Window>

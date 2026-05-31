@@ -1,26 +1,30 @@
 ﻿using System;
-using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
-using System.Globalization;
+using OllamaLib.Models;
 
 namespace OllamaIntegration
 {
     // ── Converter: OneShot → Visible, Chat → Collapsed ────────────────────────
     public class ModeToVisibilityConverter : IValueConverter
     {
-        public object Convert(object v, Type t, object p, CultureInfo c) =>
-            v is SkillMode m && m == SkillMode.OneShot
+        public object Convert(object v, Type t, object p, CultureInfo c)
+        {
+            return v is SkillMode m && m == SkillMode.OneShot
                 ? Visibility.Visible : Visibility.Collapsed;
+        }
 
-        public object ConvertBack(object v, Type t, object p, CultureInfo c) =>
+        public object ConvertBack(object v, Type t, object p, CultureInfo c)
+        {
             throw new NotImplementedException();
+        }
     }
 
-    public class SkillEditWindow : Window
+    public partial class SkillEditWindow : Window
     {
         // Working copy — written back to the original only on Save
         private readonly Skill _target;
@@ -37,18 +41,21 @@ namespace OllamaIntegration
             ResizeMode = ResizeMode.NoResize;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-            var modeConverter = new ModeToVisibilityConverter();
+            ModeToVisibilityConverter modeConverter = new();
 
             // ── helpers ───────────────────────────────────────────────────────
-            TextBlock Label(string text) => new()
+            TextBlock Label(string text)
             {
-                Text = text,
-                Margin = new Thickness(0, 8, 0, 2)
-            };
+                return new TextBlock
+                {
+                    Text = text,
+                    Margin = new Thickness(0, 8, 0, 2)
+                };
+            }
 
             TextBox Field(string path, bool multiline = false)
             {
-                var tb = new TextBox
+                TextBox tb = new()
                 {
                     Padding = new Thickness(6, 4, 6, 4),
                     AcceptsReturn = multiline,
@@ -57,7 +64,7 @@ namespace OllamaIntegration
                         multiline ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled,
                     Height = multiline ? 80 : double.NaN
                 };
-                tb.SetBinding(TextBox.TextProperty, new Binding(path)
+                _ = tb.SetBinding(TextBox.TextProperty, new Binding(path)
                 {
                     Source = _draft,
                     UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
@@ -67,12 +74,12 @@ namespace OllamaIntegration
 
             ComboBox EnumBox<T>(string path)
             {
-                var cb = new ComboBox
+                ComboBox cb = new()
                 {
                     Padding = new Thickness(6, 4, 6, 4),
                     ItemsSource = Enum.GetValues(typeof(T)).Cast<T>().ToList()
                 };
-                cb.SetBinding(ComboBox.SelectedItemProperty, new Binding(path)
+                _ = cb.SetBinding(ComboBox.SelectedItemProperty, new Binding(path)
                 {
                     Source = _draft,
                     UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
@@ -81,46 +88,46 @@ namespace OllamaIntegration
             }
 
             // ── Output row (hidden when Mode = Chat) ──────────────────────────
-            var outputLabel = Label("Output Target  (OneShot only)");
-            var outputBox = EnumBox<OneShotOutput>(nameof(Skill.Output));
+            TextBlock outputLabel = Label("Output Target  (OneShot only)");
+            ComboBox outputBox = EnumBox<OneShotOutput>(nameof(Skill.Output));
 
             void RefreshOutputVisibility()
             {
-                var vis = _draft.Mode == SkillMode.OneShot
+                Visibility vis = _draft.Mode == SkillMode.OneShot
                     ? Visibility.Visible : Visibility.Collapsed;
                 outputLabel.Visibility = vis;
                 outputBox.Visibility = vis;
             }
 
-            var modeBox = EnumBox<SkillMode>(nameof(Skill.Mode));
+            ComboBox modeBox = EnumBox<SkillMode>(nameof(Skill.Mode));
             modeBox.SelectionChanged += (_, __) => RefreshOutputVisibility();
 
             // ── Layout ────────────────────────────────────────────────────────
-            var stack = new StackPanel { Margin = new Thickness(16) };
+            StackPanel stack = new() { Margin = new Thickness(16) };
 
-            stack.Children.Add(Label("Skill Name"));
-            stack.Children.Add(Field(nameof(Skill.Name)));
+            _ = stack.Children.Add(Label("Skill Name"));
+            _ = stack.Children.Add(Field(nameof(Skill.Name)));
 
-            stack.Children.Add(Label("Menu Description  (shown in right-click menu)"));
-            stack.Children.Add(Field(nameof(Skill.MenuDescription)));
+            _ = stack.Children.Add(Label("Menu Description  (shown in right-click menu)"));
+            _ = stack.Children.Add(Field(nameof(Skill.MenuDescription)));
 
-            stack.Children.Add(Label("Menu Section  (e.g. Ollama  or  Ollama|Info)"));
-            stack.Children.Add(Field(nameof(Skill.MenuSection)));
+            _ = stack.Children.Add(Label("Menu Section  (e.g. Ollama  or  Ollama|Info)"));
+            _ = stack.Children.Add(Field(nameof(Skill.MenuSection)));
 
-            stack.Children.Add(Label("Mode"));
-            stack.Children.Add(modeBox);
+            _ = stack.Children.Add(Label("Mode"));
+            _ = stack.Children.Add(modeBox);
 
-            stack.Children.Add(outputLabel);
-            stack.Children.Add(outputBox);
+            _ = stack.Children.Add(outputLabel);
+            _ = stack.Children.Add(outputBox);
 
-            stack.Children.Add(Label("System Prompt Override  (leave empty to use global)"));
-            stack.Children.Add(Field(nameof(Skill.SystemPromptOverride), multiline: true));
+            _ = stack.Children.Add(Label("System Prompt Override  (leave empty to use global)"));
+            _ = stack.Children.Add(Field(nameof(Skill.SystemPromptOverride), multiline: true));
 
-            stack.Children.Add(Label("Prompt Template"));
-            stack.Children.Add(Field(nameof(Skill.PromptTemplate), multiline: true));
+            _ = stack.Children.Add(Label("Prompt Template"));
+            _ = stack.Children.Add(Field(nameof(Skill.PromptTemplate), multiline: true));
 
             // Placeholder hint
-            var hint = new TextBlock
+            TextBlock hint = new()
             {
                 Text = "Placeholders: {game.Name}  {game.Genres}  {game.Platforms}" +
                                "  {game.ReleaseYear}  {game.Description}  {game.Tags}",
@@ -129,7 +136,7 @@ namespace OllamaIntegration
                 Foreground = Brushes.Gray,
                 Margin = new Thickness(0, 8, 0, 0)
             };
-            stack.Children.Add(new Border
+            _ = stack.Children.Add(new Border
             {
                 BorderThickness = new Thickness(0, 1, 0, 0),
                 BorderBrush = Brushes.Gray,
@@ -139,8 +146,8 @@ namespace OllamaIntegration
             });
 
             // Buttons
-            var saveBtn = new Button { Content = "Save", Width = 80, IsDefault = true };
-            var cancelBtn = new Button
+            Button saveBtn = new() { Content = "Save", Width = 80, IsDefault = true };
+            Button cancelBtn = new()
             {
                 Content = "Cancel",
                 Width = 80,
@@ -150,15 +157,15 @@ namespace OllamaIntegration
             saveBtn.Click += Save_Click;
             cancelBtn.Click += (_, __) => DialogResult = false;
 
-            var btnRow = new StackPanel
+            StackPanel btnRow = new()
             {
                 Orientation = Orientation.Horizontal,
                 HorizontalAlignment = HorizontalAlignment.Right,
                 Margin = new Thickness(0, 14, 0, 0)
             };
-            btnRow.Children.Add(saveBtn);
-            btnRow.Children.Add(cancelBtn);
-            stack.Children.Add(btnRow);
+            _ = btnRow.Children.Add(saveBtn);
+            _ = btnRow.Children.Add(cancelBtn);
+            _ = stack.Children.Add(btnRow);
 
             Content = stack;
             RefreshOutputVisibility();
@@ -168,6 +175,11 @@ namespace OllamaIntegration
         {
             _target.CopyFrom(_draft);
             DialogResult = true;
+        }
+
+        private void Cancel_Click(object sender, RoutedEventArgs e)
+        {
+            this.Close();
         }
     }
 }

@@ -4,4 +4,5 @@
     <File Path="README.md" />
   </Folder>
   <Project Path="OllamaIntegration\OllamaIntegration.csproj" />
+  <Project Path="OllamaLib/OllamaLib.csproj" Id="9ae1902d-e756-417f-8ebc-0dc349046d10" />
 </Solution>

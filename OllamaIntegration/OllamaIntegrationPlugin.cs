@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
+using OllamaLib;
+using OllamaLib.Internal;
+using OllamaLib.Models;
 using Playnite.SDK;
 using Playnite.SDK.Models;
 using Playnite.SDK.Plugins;
@@ -13,8 +15,11 @@ namespace OllamaIntegration
     {
         private static readonly ILogger Logger = LogManager.GetLogger();
 
-        private readonly OllamaSettingsViewModel _settingsVm;
-        private OllamaClient _client;
+        private readonly OllamaSettingsViewModel _settingsVm = null!;
+        private IOllamaClient _client = null!;
+        private IToolRegistry _tools = null!;
+        private ISkillRunner _runner = null!;
+        private IMcpDiscoveryService _discovery = null!;
 
         public override Guid Id { get; } =
             Guid.Parse("a1b2c3d4-e5f6-7890-abcd-ef1234567890");
@@ -23,40 +28,76 @@ namespace OllamaIntegration
         {
             Properties = new GenericPluginProperties { HasSettings = true };
             _settingsVm = new OllamaSettingsViewModel(this);
-            _client = new OllamaClient(_settingsVm.Settings.OllamaUrl);
+
+            RebuildServices();
 
             Application.Current.Resources["RoleToBrushConverter"] =
                 new RoleToBrushConverter();
         }
 
-        private void RefreshClient() =>
-            _client = new OllamaClient(_settingsVm.Settings.OllamaUrl);
+        // ── Wire up OllamaLib services from current settings ──────────────────
+        private void RebuildServices()
+        {
+            OllamaOptions options = BuildOptions();
+            (_client, _tools, _runner, _discovery) = OllamaLibFactory.CreateAll(options);
+        }
 
-        // ── Game context-menu: one item per skill ─────────────────────────────
+        private OllamaOptions BuildOptions()
+        {
+            return new OllamaOptions
+            {
+                BaseUrl = _settingsVm.Settings.OllamaUrl,
+                Model = _settingsVm.Settings.Model,
+                SystemPrompt = _settingsVm.Settings.SystemPrompt,
+                StreamResponses = _settingsVm.Settings.StreamResponses,
+                EnableHttpTool = _settingsVm.Settings.EnableHttpTool,
+                McpServers = [.. _settingsVm.Settings.McpServers]
+            };
+        }
+
+        // Rebuild tools after settings save (MCP servers may have changed)
+        internal async void OnSettingsSaved()
+        {
+            RebuildServices();
+            try
+            {
+                await OllamaLibFactory.RebuildToolRegistryAsync(
+                    _tools, BuildOptions(), _discovery);
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex, "Failed to rebuild tool registry after settings save");
+            }
+        }
+
+        // ── Game context-menu ─────────────────────────────────────────────────
         public override IEnumerable<GameMenuItem> GetGameMenuItems(
             GetGameMenuItemsArgs args)
         {
-            var game = args.Games[0];
-            foreach (var skill in _settingsVm.Settings.Skills)
+            Game game = args.Games[0];
+            foreach (Skill skill in _settingsVm.Settings.Skills)
             {
-                var s = skill; // capture for lambda
+                Skill s = skill;
                 yield return new GameMenuItem
                 {
                     Description = s.MenuDescription,
                     MenuSection = s.MenuSection,
                     Action = ctx =>
                     {
-                        RefreshClient();
                         if (s.Mode == SkillMode.Chat)
+                        {
                             OpenChatWindow(game, s);
+                        }
                         else
+                        {
                             _ = RunOneShotAsync(game, s);
+                        }
                     }
                 };
             }
         }
 
-        // ── Main menu: general chat with no game context ──────────────────────
+        // ── Main menu ─────────────────────────────────────────────────────────
         public override IEnumerable<MainMenuItem> GetMainMenuItems(
             GetMainMenuItemsArgs args)
         {
@@ -64,11 +105,7 @@ namespace OllamaIntegration
             {
                 Description = "Open Ollama Chat (no game context)",
                 MenuSection = "@Ollama",
-                Action = _ =>
-                {
-                    RefreshClient();
-                    OpenChatWindow(null, null);
-                }
+                Action = _ => OpenChatWindow(null, null)
             };
 
             yield return new MainMenuItem
@@ -77,58 +114,45 @@ namespace OllamaIntegration
                 MenuSection = "@Ollama",
                 Action = _ =>
                 {
-                    var win = new HelpWindow { Owner = Application.Current.MainWindow };
+                    HelpWindow win = new() { Owner = Application.Current.MainWindow };
                     win.Show();
                 }
             };
         }
 
-        // ── Open chat window ──────────────────────────────────────────────────
+        // ── Chat window ───────────────────────────────────────────────────────
         private void OpenChatWindow(Game? game, Skill? skill)
         {
-            var win = new OllamaChatWindow(_client, _settingsVm.Settings, game, skill)
+            OllamaChatWindow win = new(
+                _client, _settingsVm.Settings, game, skill, _tools)
             {
                 Owner = Application.Current.MainWindow
             };
             win.Show();
         }
 
-        // ── Run a OneShot skill ───────────────────────────────────────────────
-        // game comes from the right-click context so is always non-null here.
+        // ── OneShot skill ─────────────────────────────────────────────────────
         private async System.Threading.Tasks.Task RunOneShotAsync(Game game, Skill skill)
         {
-            var sysPrompt = string.IsNullOrWhiteSpace(skill.SystemPromptOverride)
-                ? _settingsVm.Settings.SystemPrompt
-                : skill.SystemPromptOverride;
-
-            var history = new List<ChatMessage>
-            {
-                new("system", BuildSystemContext(sysPrompt, game)),
-                new("user",   ApplyTemplate(skill.PromptTemplate, game))
-            };
-
+            GameContext ctx = GameContextFrom(game);
             try
             {
-                PlayniteApi.Dialogs.ActivateGlobalProgress(async progress =>
+                _ = PlayniteApi.Dialogs.ActivateGlobalProgress(async progress =>
                 {
                     progress.Text = $"Running skill \"{skill.Name}\" for \"{game.Name}\"…";
-
-                    var reply = await _client.ChatAsync(
-                        _settingsVm.Settings.Model, history, progress.CancelToken);
-
+                    string reply = await _runner.RunAsync(
+                        skill, ctx, _settingsVm.Settings.SystemPrompt, progress.CancelToken);
                     Application.Current.Dispatcher.Invoke(() =>
                         ApplyOneShotOutput(skill, game, reply));
-
                 }, new GlobalProgressOptions($"Ollama: {skill.Name}", cancelable: true));
             }
             catch (Exception ex)
             {
                 Logger.Error(ex, $"OneShot skill '{skill.Name}' failed");
-                PlayniteApi.Dialogs.ShowErrorMessage(ex.Message, "Ollama Error");
+                _ = PlayniteApi.Dialogs.ShowErrorMessage(ex.Message, "Ollama Error");
             }
         }
 
-        // game is non-nullable here: OneShot skills are always triggered from a game.
         private void ApplyOneShotOutput(Skill skill, Game game, string result)
         {
             switch (skill.Output)
@@ -139,7 +163,7 @@ namespace OllamaIntegration
                         game.Description = result;
                         PlayniteApi.Database.Games.Update(game);
                     }
-                    PlayniteApi.Dialogs.ShowMessage(
+                    _ = PlayniteApi.Dialogs.ShowMessage(
                         $"Description updated for \"{game.Name}\".", "Ollama");
                     break;
 
@@ -149,71 +173,50 @@ namespace OllamaIntegration
                         game.Notes = result;
                         PlayniteApi.Database.Games.Update(game);
                     }
-                    PlayniteApi.Dialogs.ShowMessage(
+                    _ = PlayniteApi.Dialogs.ShowMessage(
                         $"Notes updated for \"{game.Name}\".", "Ollama");
                     break;
 
                 case OneShotOutput.Clipboard:
-                    Clipboard.SetText(result);
-                    PlayniteApi.Dialogs.ShowMessage(
+                    System.Windows.Clipboard.SetText(result);
+                    _ = PlayniteApi.Dialogs.ShowMessage(
                         "Result copied to clipboard.", "Ollama");
                     break;
 
-                case OneShotOutput.Dialog:
                 default:
-                    PlayniteApi.Dialogs.ShowMessage(result, skill.Name);
+                    _ = PlayniteApi.Dialogs.ShowMessage(result, skill.Name);
                     break;
             }
         }
 
-        // ── Template substitution ─────────────────────────────────────────────
-        public static string ApplyTemplate(string? template, Game? game)
+        // ── Helpers ───────────────────────────────────────────────────────────
+        private static GameContext GameContextFrom(Game? game)
         {
-            if (string.IsNullOrEmpty(template)) return "";
-            if (game == null) return template!;
-
-            return template!
-                .Replace("{game.Name}", game.Name ?? "")
-                .Replace("{game.Genres}", Join(game.Genres))
-                .Replace("{game.Platforms}", Join(game.Platforms))
-                .Replace("{game.Tags}", Join(game.Tags))
-                .Replace("{game.ReleaseYear}", game.ReleaseYear?.ToString() ?? "unknown")
-                .Replace("{game.Description}", game.Description ?? "");
+            return game == null
+                ? new GameContext(string.Empty, string.Empty, string.Empty, string.Empty, "unknown", string.Empty)
+                : new GameContext(
+                game.Name ?? "",
+                Join(game.Genres),
+                Join(game.Platforms),
+                Join(game.Tags),
+                game.ReleaseYear?.ToString() ?? "unknown",
+                game.Description ?? "");
         }
 
-        public static string BuildSystemContext(string systemPrompt, Game? game)
+        private static string Join<T>(IEnumerable<T>? items)
         {
-            if (game == null) return systemPrompt;
-
-            return $"{systemPrompt}\n\n" +
-                   $"Current game: \"{game.Name}\".\n" +
-                   $"Platforms: {Join(game.Platforms)}\n" +
-                   $"Genres: {Join(game.Genres)}\n" +
-                   $"Tags: {Join(game.Tags)}\n" +
-                   $"Release year: {game.ReleaseYear?.ToString() ?? "unknown"}.";
+            return items != null ? string.Join(", ", items) : "";
         }
-
-        private static string Join<T>(IEnumerable<T>? items) =>
-            items != null ? string.Join(", ", items) : "";
 
         // ── Settings ──────────────────────────────────────────────────────────
-        public override ISettings GetSettings(bool firstRunSettings) => _settingsVm;
+        public override ISettings GetSettings(bool firstRunSettings)
+        {
+            return _settingsVm;
+        }
 
-        public override UserControl GetSettingsView(bool firstRunSettings) =>
-            new OllamaSettingsView { DataContext = _settingsVm };
-    }
-
-    // ── Brush converter for chat bubbles ──────────────────────────────────────
-    public class RoleToBrushConverter : System.Windows.Data.IValueConverter
-    {
-        public object Convert(object value, Type t, object p,
-            System.Globalization.CultureInfo c) =>
-            value?.ToString() == "User"
-                ? new SolidColorBrush(Color.FromRgb(0x1a, 0x73, 0xe8))
-                : new SolidColorBrush(Color.FromRgb(0x3a, 0x3a, 0x3a));
-
-        public object ConvertBack(object v, Type t, object p,
-            System.Globalization.CultureInfo c) =>
-            throw new NotImplementedException();
+        public override UserControl GetSettingsView(bool firstRunSettings)
+        {
+            return new OllamaSettingsView { DataContext = _settingsVm };
+        }
     }
 }
